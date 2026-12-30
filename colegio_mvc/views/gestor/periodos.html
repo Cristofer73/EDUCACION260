@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Periodos académicos | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div><p class="eyebrow">Año lectivo</p><h1>Periodos académicos</h1><p>Configura fechas y peso anual de los cuatro periodos.</p></div>
+		<a class="button button--secondary" href="{{ url_for('gestor.dashboard') }}">Volver al panel</a>
+	</div>
+
+	<form method="post" action="{{ url_for('gestor.periodos') }}" class="period-admin-form">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<div class="period-admin-grid">
+		{% for numero in range(1, 5) %}{% set item = periodos_actuales.get(numero) %}
+			<section class="period-admin-card">
+				<div class="period-admin-title"><span>{{ '%02d'|format(numero) }}</span><div><p class="eyebrow">Ciclo académico</p><h2>Periodo {{ numero }}</h2></div></div>
+				<div class="form-field"><label for="nombre-{{ numero }}">Nombre</label><input id="nombre-{{ numero }}" name="nombre_{{ numero }}" maxlength="50" value="{{ item.nombre if item else 'Periodo ' ~ numero }}" required></div>
+				<div class="form-field"><label for="inicio-{{ numero }}">Fecha inicial</label><input id="inicio-{{ numero }}" name="inicio_{{ numero }}" type="date" value="{{ item.fecha_inicio.isoformat() if item else '' }}" required></div>
+				<div class="form-field"><label for="fin-{{ numero }}">Fecha final</label><input id="fin-{{ numero }}" name="fin_{{ numero }}" type="date" value="{{ item.fecha_fin.isoformat() if item else '' }}" required></div>
+				<div class="form-field"><label for="porcentaje-{{ numero }}">Peso de la nota anual (%)</label><input id="porcentaje-{{ numero }}" name="porcentaje_{{ numero }}" type="number" min="0.01" max="100" step="0.01" value="{{ item.porcentaje_anio if item else '25.00' }}" required></div>
+			</section>
+		{% endfor %}
+		</div>
+		<p class="form-hint">Los cuatro pesos deben sumar exactamente 100 %. Las fechas deben estar en orden y no cruzarse. Revisa el calendario oficial antes de guardar.</p>
+		<button class="button button--primary" type="submit">Guardar periodos académicos</button>
+	</form>
+
+	{% if periodos_guardados %}<section class="dashboard-section"><div class="section-heading"><div><p class="eyebrow">Configuraciones anteriores</p><h2>Periodos registrados</h2></div></div><div class="period-history-grid">{% for item in periodos_guardados %}<article class="period-history-card"><strong>{{ item.nombre }}</strong><span>Periodo {{ item.numero }} · {{ item.porcentaje_anio }}%</span><small>{{ item.fecha_inicio.strftime('%d/%m/%Y') }} — {{ item.fecha_fin.strftime('%d/%m/%Y') }}</small></article>{% endfor %}</div></section>{% endif %}
+</section>
+{% endblock %}

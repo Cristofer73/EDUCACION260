@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sesión | Sistema de Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="auth-layout" aria-labelledby="login-title">
+	<div class="auth-aside">
+		<div class="brand-mark" aria-hidden="true">GE</div>
+		<p class="eyebrow">Comunidad educativa</p>
+		<h1>Aprender, crecer y avanzar juntos.</h1>
+		<p class="aside-copy">Un espacio seguro para acompañar cada etapa del proceso educativo.</p>
+		<div class="aside-decoration" aria-hidden="true"></div>
+	</div>
+
+	<div class="auth-panel">
+		<div class="mobile-brand" aria-hidden="true">GE</div>
+		<p class="eyebrow">Bienvenido/a</p>
+		<h2 id="login-title">Inicia sesión</h2>
+		<p class="form-intro">Ingresa con las credenciales de tu cuenta institucional.</p>
+
+		<form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="auth-form">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<div class="form-field">
+				<label for="correo">Correo electrónico</label>
+				<input id="correo" name="correo" type="email" autocomplete="username" placeholder="nombre@institucion.edu" required autofocus>
+			</div>
+			<div class="form-field">
+				<label for="contrasena">Contraseña</label>
+				<input id="contrasena" name="contrasena" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+			</div>
+			<label class="remember-option">
+				<input type="checkbox" name="recordarme">
+				<span>Mantener la sesión iniciada</span>
+			</label>
+			<button class="button button--primary" type="submit">Entrar <span aria-hidden="true">→</span></button>
+		</form>
+
+		<p class="form-note">Si tienes problemas para acceder, comunícate con el gestor de tu institución.</p>
+	</div>
+</section>
+{% endblock %}

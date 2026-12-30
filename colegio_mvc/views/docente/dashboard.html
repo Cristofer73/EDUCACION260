@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Panel docente | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="teacher-hero">
+		<div class="teacher-hero-copy"><p class="eyebrow">Tu espacio académico</p><h1>¡Hola, {{ current_user.nombres }}!</h1><p>Organiza tus clases, registra asistencia y acompaña el progreso de tus estudiantes desde un solo lugar.</p><span class="teacher-hero-tag">Panel docente <span aria-hidden="true">✦</span></span></div>
+		<div class="teacher-hero-art" aria-hidden="true"><span class="teacher-orbit teacher-orbit--one"></span><span class="teacher-orbit teacher-orbit--two"></span><span class="teacher-hero-symbol">✎</span><span class="teacher-hero-spark teacher-hero-spark--one">✦</span><span class="teacher-hero-spark teacher-hero-spark--two">✧</span></div>
+	</div>
+
+	<div class="metrics-grid metrics-grid--three teacher-metrics">
+		<article class="metric-card teacher-metric-card"><span class="metric-icon">▤</span><p>Asignaturas a cargo</p><strong>{{ resumen.asignaturas }}</strong><span class="teacher-metric-note">Tus espacios de clase</span></article>
+		<article class="metric-card teacher-metric-card"><span class="metric-icon">♙</span><p>Estudiantes en tus grupos</p><strong>{{ resumen.estudiantes }}</strong><span class="teacher-metric-note">Matriculados en tus grados</span></article>
+		<article class="metric-card teacher-metric-card"><span class="metric-icon">✦</span><p>Evaluaciones publicadas</p><strong>{{ resumen.actividades }}</strong><span class="teacher-metric-note">Talleres y actividades</span></article>
+	</div>
+
+	<section class="dashboard-section">
+		<div class="section-heading"><div><p class="eyebrow">Planificación</p><h2>Mis asignaturas</h2><p class="section-subtitle">Entra a un curso para ver el listado de estudiantes, controlar inasistencias y calificar.</p></div><span class="section-count">{{ asignaturas|length }} asignaturas</span></div>
+		{% if asignaturas %}
+			<label class="course-search"><span aria-hidden="true">⌕</span><span class="visually-hidden">Buscar asignatura o grado</span><input type="search" placeholder="Buscar por asignatura, grado o grupo…" data-course-search><kbd>/</kbd></label>
+			<div class="course-grid teacher-course-grid" data-course-list>
+			{% for asignatura in asignaturas %}
+				<article class="course-card teacher-course-card" data-course-card data-search="{{ asignatura.nombre }} {{ asignatura.nombre_grado or '' }} {{ asignatura.grupo or '' }} {{ asignatura.anio_lectivo or '' }}">
+					<div class="teacher-course-top"><div class="course-symbol">{{ asignatura.icono or asignatura.nombre[:1]|upper }}</div><span class="teacher-course-status"><i></i> Grupo activo</span></div>
+					<p class="teacher-course-kicker">{{ asignatura.nombre_grado or 'Grado sin asignar' }}{% if asignatura.grupo %} · Grupo {{ asignatura.grupo }}{% endif %}{% if asignatura.anio_lectivo %} · {{ asignatura.anio_lectivo }}{% endif %}</p>
+					<h3>{{ asignatura.nombre }}</h3>
+					<div class="course-stats"><span><strong>{{ asignatura.estudiantes }}</strong> estudiantes</span><span><strong>{{ asignatura.actividades }}</strong> evaluaciones</span></div>
+					<a class="button button--primary course-manage-link" href="{{ url_for('docente.asignatura', id_asignatura=asignatura.id_asignatura) }}">Gestionar este curso <span aria-hidden="true">→</span></a>
+				</article>
+			{% endfor %}
+			</div>
+			<p class="empty-state course-filter-empty" data-course-filter-empty hidden>No encontramos cursos que coincidan con esa búsqueda.</p>
+		{% else %}<p class="empty-state">Aún no tienes asignaturas asignadas. Solicita al gestor que revise tu perfil docente.</p>{% endif %}
+	</section>
+</section>
+{% endblock %}

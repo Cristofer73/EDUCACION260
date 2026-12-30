@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Cuentas y perfiles | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div><p class="eyebrow">Administración</p><h1>Cuentas y perfiles</h1><p>Crea el acceso institucional y asigna su rol.</p></div>
+		<a class="button button--secondary" href="{{ url_for('gestor.dashboard') }}">Volver al panel</a>
+	</div>
+
+	<div class="admin-layout {% if not rol_preseleccionado %}admin-layout--directory-only{% endif %}">
+		{% if rol_preseleccionado %}
+		<section class="admin-form-card" id="crear-cuenta">
+			<div class="section-heading"><div><p class="eyebrow">Nueva cuenta</p><h2>Crear cuenta por rol</h2><p class="section-subtitle">Los campos cambian según el perfil seleccionado.</p></div></div>
+			<form method="post" action="{{ url_for('gestor.usuarios') }}" class="admin-form" data-account-form>
+				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+				<div class="form-field"><label for="id_rol">Tipo de cuenta *</label><select id="id_rol" name="id_rol" required data-role-select><option value="">Selecciona el rol</option>{% for rol in roles %}<option value="{{ rol.id_rol }}" {% if rol.nombre|lower == rol_preseleccionado|lower %}selected{% endif %}>{{ rol.nombre }}</option>{% endfor %}</select></div>
+				<div class="form-field" data-role-field="base"><label for="documento">Número de documento *</label><input id="documento" name="documento" maxlength="20" required></div>
+				<div class="form-field" data-role-field="base"><label for="nombres">Nombres *</label><input id="nombres" name="nombres" maxlength="100" required></div>
+				<div class="form-field" data-role-field="base"><label for="apellidos">Apellidos *</label><input id="apellidos" name="apellidos" maxlength="100" required></div>
+				<div class="form-field" data-role-field="base"><label for="correo">Correo electrónico *</label><input id="correo" name="correo" type="email" maxlength="150" autocomplete="email" required></div>
+				<div class="form-field" data-role-field="base"><label for="telefono">Número de celular</label><input id="telefono" name="telefono" type="tel" maxlength="20" autocomplete="tel" placeholder="Ej. +57 300 123 4567" data-required-for="docente"></div>
+				<div class="form-field" data-role-field="base"><label for="contrasena">Contraseña *</label><input id="contrasena" name="contrasena" type="password" minlength="12" autocomplete="new-password" required><small>Mínimo 12 caracteres.</small></div>
+				<div class="role-form-panel" data-role-field="docente" hidden>
+					<h3>Asignación docente</h3>
+					<div class="form-field"><label for="materia">Materia que impartirá *</label><input id="materia" name="materia" maxlength="100" data-required></div>
+					<fieldset class="grade-choice-list"><legend>Grados y cursos *</legend>{% for grado in grados %}<label><input type="checkbox" name="id_grados" value="{{ grado.id_grado }}"> {{ grado.nombre_grado }} · Curso {{ grado.grupo }} · {{ grado.anio_lectivo }}</label>{% else %}<p>No hay grados/cursos creados. Regístralos antes de asignar clases.</p>{% endfor %}</fieldset>
+				</div>
+				<div class="role-form-panel" data-role-field="estudiante" hidden>
+					<h3>Datos del acudiente</h3>
+					<div class="form-field"><label for="documento_acudiente">Número de identificación *</label><input id="documento_acudiente" name="documento_acudiente" maxlength="20" data-required></div>
+					<div class="form-field"><label for="nombres_acudiente">Nombres *</label><input id="nombres_acudiente" name="nombres_acudiente" maxlength="100" data-required></div>
+					<div class="form-field"><label for="apellidos_acudiente">Apellidos *</label><input id="apellidos_acudiente" name="apellidos_acudiente" maxlength="100" data-required></div>
+					<div class="form-field"><label for="parentesco">Parentesco *</label><select id="parentesco" name="parentesco" data-required><option value="">Selecciona</option><option value="papá">Papá</option><option value="mamá">Mamá</option><option value="tía">Tía</option><option value="otro">Otro</option></select></div>
+					<div class="form-field"><label for="correo_acudiente">Correo del acudiente *</label><input id="correo_acudiente" name="correo_acudiente" type="email" maxlength="150" autocomplete="email" data-required></div>
+					<div class="form-field"><label for="telefono_acudiente">Número de celular *</label><input id="telefono_acudiente" name="telefono_acudiente" type="tel" maxlength="20" autocomplete="tel" data-required></div>
+					<div class="form-field"><label for="contrasena_acudiente">Contraseña para cuenta nueva</label><input id="contrasena_acudiente" name="contrasena_acudiente" type="password" minlength="12" autocomplete="new-password"><small>Obligatoria solo para crear una cuenta. Si documento y correo ya corresponden a un acudiente activo, se vincula esa cuenta y no se cambia su contraseña.</small></div>
+					<h3>Datos del estudiante</h3>
+					<div class="form-field"><label for="nombres_estudiante">Nombres *</label><input id="nombres_estudiante" name="nombres_estudiante" maxlength="100" data-required></div>
+					<div class="form-field"><label for="apellidos_estudiante">Apellidos *</label><input id="apellidos_estudiante" name="apellidos_estudiante" maxlength="100" data-required></div>
+					<div class="form-field"><label for="edad">Edad *</label><input id="edad" name="edad" type="number" min="3" max="100" data-required></div>
+					<div class="form-field"><label for="nombre_grado">Grado *</label><select id="nombre_grado" name="nombre_grado" data-required><option value="">Selecciona el grado</option>{% for grado in grados_disponibles %}<option value="{{ grado }}">{{ loop.index }}° — {{ grado }}</option>{% endfor %}</select></div>
+					<div class="form-field"><label for="grupo">Curso *</label><input id="grupo" name="grupo" maxlength="10" value="A" data-required></div>
+					<div class="form-field"><label for="anio_lectivo">Año lectivo *</label><input id="anio_lectivo" name="anio_lectivo" type="number" min="2000" max="2100" value="{{ anio_actual }}" data-required></div>
+					<p class="section-subtitle">El acudiente y el estudiante quedarán vinculados. El gestor asignará las materias al grado.</p>
+				</div>
+				<button class="button button--primary" type="submit">Crear cuenta nueva</button>
+			</form>
+		</section>
+		{% endif %}
+
+		<section class="dashboard-section accounts-section">
+			<div class="section-heading"><div><p class="eyebrow">Directorio</p><h2>Usuarios registrados</h2></div><span class="section-count">{{ cuentas|length }} cuentas</span></div>
+			{% if cuentas %}
+				{% for rol in roles %}
+				{% set cuentas_rol = cuentas_por_rol.get(rol.nombre, []) %}
+				<section class="module-directory">
+					<div class="section-heading"><h3>{{ rol.nombre }}</h3><span class="section-count">{{ cuentas_rol|length }} cuentas</span></div>
+					{% if cuentas_rol %}<div class="accounts-grid">
+					{% for cuenta in cuentas_rol %}
+					<article class="account-card">
+						<div class="account-card-heading">
+							<div class="account-identity"><h3>{{ cuenta.nombres }} {{ cuenta.apellidos }}</h3><p>{{ cuenta.correo }}</p></div>
+							<span class="status-pill {% if cuenta.activo %}status-pill--done{% else %}status-pill--pending{% endif %}">{{ 'Activa' if cuenta.activo else 'Inactiva' }}</span>
+						</div>
+						<dl class="account-details">
+							<div><dt>ID</dt><dd>{{ cuenta.id_usuario }}</dd></div>
+							<div><dt>Documento</dt><dd>{{ cuenta.documento }}</dd></div>
+							<div><dt>Rol</dt><dd>{{ cuenta.rol_nombre }}</dd></div>
+							<div><dt>Teléfono</dt><dd>{{ cuenta.telefono or 'No registrado' }}</dd></div>
+							<div><dt>Creada</dt><dd>{{ cuenta.fecha_creacion.strftime('%d/%m/%Y') if cuenta.fecha_creacion else '—' }}</dd></div>
+							<div><dt>Foto de perfil</dt><dd>{{ 'Cargada' if cuenta.foto_url else 'No registrada' }}</dd></div>
+							{% if cuenta.rol_nombre|lower == 'docente' %}<div><dt>Materia</dt><dd>{{ cuenta.area_especialidad or 'No registrada' }}</dd></div><div><dt>Grados y cursos</dt><dd>{{ cuenta.cursos_docente or 'Sin asignación' }}</dd></div>{% endif %}
+							{% if cuenta.rol_nombre|lower == 'estudiante' %}<div><dt>Edad</dt><dd>{{ cuenta.edad or 'No registrada' }}</dd></div><div><dt>Grado</dt><dd>{{ cuenta.nombre_grado or 'No asignado' }}{% if cuenta.grupo %} · {{ cuenta.grupo }}{% endif %}</dd></div><div><dt>Año lectivo</dt><dd>{{ cuenta.anio_lectivo or '—' }}</dd></div><div><dt>Acudiente</dt><dd>{{ cuenta.acudiente_nombre or 'No vinculado' }}{% if cuenta.parentesco %} · {{ cuenta.parentesco }}{% endif %}</dd></div>{% endif %}
+						</dl>
+						<div class="account-actions">
+							{% if cuenta.id_usuario == current_user.id_usuario %}
+								<span class="self-account-note">Tu cuenta actual no se puede eliminar desde aquí.</span>
+							{% else %}
+								{% if cuenta.activo %}
+									<form method="post" action="{{ url_for('gestor.desactivar_usuario', id_usuario=cuenta.id_usuario) }}" onsubmit="return confirm('Se retirará el acceso y se conservará el historial. ¿Continuar?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--secondary" type="submit">Retirar acceso</button></form>
+								{% elif cuenta.rol_nombre|lower == 'estudiante' %}
+									<span class="self-account-note">Activación pendiente de un flujo seguro para establecer sus credenciales.</span>
+								{% else %}
+									<form method="post" action="{{ url_for('gestor.activar_usuario', id_usuario=cuenta.id_usuario) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--secondary" type="submit">Restaurar acceso</button></form>
+								{% endif %}
+								<form method="post" action="{{ url_for('gestor.eliminar_usuario', id_usuario=cuenta.id_usuario) }}" onsubmit="return confirm('La eliminación permanente no se puede deshacer. Si hay historial asociado, la cuenta se conservará inactiva. ¿Continuar?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--danger" type="submit">Eliminar permanentemente</button></form>
+							{% endif %}
+						</div>
+					</article>
+					{% endfor %}
+					</div>{% else %}<p class="empty-state">Todavía no hay cuentas en este módulo.</p>{% endif %}
+				</section>
+				{% endfor %}
+			{% else %}<p class="empty-state">No hay cuentas todavía.</p>{% endif %}
+		</section>
+	</div>
+</section>
+{% endblock %}

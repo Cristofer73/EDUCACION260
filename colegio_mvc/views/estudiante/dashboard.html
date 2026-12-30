@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Mi panel | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div><p class="eyebrow">Mi espacio de aprendizaje</p><h1>Hola, {{ current_user.nombres }}.</h1><p>Revisa tus asignaturas y próximas actividades.</p></div>
+		<span class="role-chip">Estudiante</span>
+	</div>
+
+	{% if estudiante %}
+		<div class="profile-strip"><span class="profile-avatar">{{ current_user.nombres[:1]|upper }}</span><div><strong>{{ estudiante.nombre_grado or 'Grado por asignar' }}{% if estudiante.grupo %} · Grupo {{ estudiante.grupo }}{% endif %}</strong><span>Año lectivo {{ estudiante.anio_lectivo or '—' }}</span></div></div>
+		<div class="metrics-grid metrics-grid--three">
+			<article class="metric-card"><span class="metric-icon">▧</span><p>Asignaturas</p><strong>{{ resumen.asignaturas }}</strong></article>
+			<article class="metric-card"><span class="metric-icon">◷</span><p>Actividades pendientes</p><strong>{{ resumen.pendientes }}</strong></article>
+			<article class="metric-card"><span class="metric-icon">✓</span><p>Registros de asistencia</p><strong>{{ resumen.asistencias }}</strong></article>
+		</div>
+
+		<section class="dashboard-section"><div class="section-heading"><div><p class="eyebrow">Tu espacio de aprendizaje</p><h2>Mis asignaturas</h2><p class="section-subtitle">Avance, docente y próximos pendientes en un vistazo.</p></div><span class="section-count">{{ asignaturas|length }} cursos</span></div>
+			{% if asignaturas %}<div class="student-course-grid">
+				{% for asignatura in asignaturas %}<article class="student-course-card student-course-card--{{ loop.index0 % 5 }}">
+					<div class="student-course-art"><span class="student-course-icon">{{ asignatura.icono or asignatura.nombre[:1]|upper }}</span><span class="course-status">En curso</span><span class="art-orbit" aria-hidden="true"></span></div>
+					<div class="student-course-body"><div class="student-course-heading"><div><p class="course-kicker">{{ estudiante.nombre_grado }}{% if estudiante.grupo %} · {{ estudiante.grupo }}{% endif %}</p><h3>{{ asignatura.nombre }}</h3></div><span class="course-average">{% if asignatura.promedio_actual is not none %}{{ '%.1f'|format(asignatura.promedio_actual) }}<small>/ 5</small>{% else %}—<small>/ 5</small>{% endif %}</span></div>
+						<p class="course-teacher">{% if asignatura.docente_nombres %}{{ asignatura.docente_nombres }} {{ asignatura.docente_apellidos }}{% else %}Docente por asignar{% endif %}</p>
+						<div class="course-progress-label"><span>Actividades completadas</span><strong>{{ asignatura.actividades_realizadas }}/{{ asignatura.total_actividades }}</strong></div>
+						<div class="course-progress" role="progressbar" aria-label="Avance en {{ asignatura.nombre }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((asignatura.actividades_realizadas / asignatura.total_actividades * 100)|round|int) if asignatura.total_actividades else 0 }}"><span style="width: {{ ((asignatura.actividades_realizadas / asignatura.total_actividades * 100)|round|int) if asignatura.total_actividades else 0 }}%"></span></div>
+						<div class="course-card-footer"><span class="course-pending"><span aria-hidden="true">◷</span> {{ asignatura.pendientes }} pendientes</span><a href="#proximas-actividades" class="course-open-link">Ver actividades <span aria-hidden="true">→</span></a></div>
+					</div>
+				</article>{% endfor %}
+			</div>{% else %}<p class="empty-state">Todavía no hay asignaturas cargadas para tu grado.</p>{% endif %}
+		</section>
+
+		<section class="dashboard-section" id="proximas-actividades"><div class="section-heading"><div><p class="eyebrow">Mantente al día</p><h2>Próximas actividades</h2></div></div>
+			{% if actividades %}<div class="activity-list">
+				{% for actividad in actividades %}<article class="activity-row"><div class="activity-date"><strong>{{ actividad.fecha_limite.strftime('%d') if actividad.fecha_limite else '—' }}</strong><span>{{ actividad.fecha_limite.strftime('%b') if actividad.fecha_limite else '' }}</span></div><div class="activity-details"><h3>{{ actividad.titulo }}</h3><p>{{ actividad.asignatura }} · vence {{ actividad.fecha_limite.strftime('%d/%m/%Y') if actividad.fecha_limite else 'sin fecha' }}</p></div><span class="status-pill {% if actividad.realizado %}status-pill--done{% else %}status-pill--pending{% endif %}">{% if actividad.realizado %}Entregada{% else %}Pendiente{% endif %}</span></article>{% endfor %}
+			</div>{% else %}<p class="empty-state">No tienes actividades próximas registradas.</p>{% endif %}
+		</section>
+	{% else %}
+		<p class="empty-state">Tu cuenta todavía no está asociada a un perfil de estudiante. Comunícate con el gestor de la institución.</p>
+	{% endif %}
+</section>
+{% endblock %}

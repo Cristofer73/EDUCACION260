@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#10233f">
+	<title>{% block title %}Sistema de Gestión Educativa{% endblock %}</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+	<main class="page-shell">
+		{% if current_user.is_authenticated %}
+			<header class="app-topbar">
+				<a class="app-brand" href="{{ url_for('auth.inicio') }}" aria-label="Inicio">GE <span>Gestión Educativa</span></a>
+				{% if current_user.rol and current_user.rol.nombre|lower == 'gestor' %}
+					<details class="create-account-menu">
+						<summary class="button button--primary">Crear cuenta nueva</summary>
+						<nav aria-label="Tipo de cuenta nueva">
+							<a href="{{ url_for('gestor.usuarios', rol='Docente') }}#crear-cuenta">Docente</a>
+							<a href="{{ url_for('gestor.usuarios', rol='Estudiante') }}#crear-cuenta">Estudiante con acudiente</a>
+							<a href="{{ url_for('gestor.usuarios', rol='Acudiente') }}#crear-cuenta">Acudiente</a>
+							<a href="{{ url_for('gestor.usuarios', rol='Gestor') }}#crear-cuenta">Gestor</a>
+						</nav>
+					</details>
+				{% endif %}
+				<div class="account-menu">
+					<span class="account-name">{{ current_user.nombre_completo }}</span>
+					<form method="post" action="{{ url_for('auth.logout') }}">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<button class="logout-button" type="submit">Cerrar sesión</button>
+					</form>
+				</div>
+			</header>
+		{% endif %}
+		{% with mensajes = get_flashed_messages(with_categories=true) %}
+			{% if mensajes %}
+				<div class="flash-stack" role="status" aria-live="polite">
+					{% for categoria, mensaje in mensajes %}
+						<div class="flash flash--{{ categoria }}">{{ mensaje }}</div>
+					{% endfor %}
+				</div>
+			{% endif %}
+		{% endwith %}
+		{% block content %}{% endblock %}
+	</main>
+	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Informe familiar | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div><p class="eyebrow">Seguimiento familiar</p><h1>Panel del acudiente</h1><p>Consulta el progreso y la actividad académica de tus estudiantes.</p></div>
+		<span class="role-chip">Acudiente</span>
+	</div>
+
+	<div class="metrics-grid metrics-grid--two">
+		<article class="metric-card"><span class="metric-icon">◉</span><p>Estudiantes a cargo</p><strong>{{ estudiantes|length }}</strong></article>
+		<article class="metric-card"><span class="metric-icon">✉</span><p>Mensajes sin leer</p><strong>{{ mensajes_pendientes }}</strong></article>
+	</div>
+
+	<section class="dashboard-section"><div class="section-heading"><div><p class="eyebrow">Resumen académico</p><h2>Mis estudiantes</h2></div></div>
+		{% if estudiantes %}<div class="student-grid">
+		{% for estudiante in estudiantes %}{% set detalle = detalles.get(estudiante.id_estudiante, {}) %}
+		<article class="student-card">
+			<div class="student-card-heading"><span class="profile-avatar">{{ estudiante.nombres[:1]|upper }}</span><div><h3>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h3><p>{{ estudiante.nombre_grado or 'Grado por asignar' }}{% if estudiante.grupo %} · Grupo {{ estudiante.grupo }}{% endif %}</p></div></div>
+			<div class="student-card-stats"><div><span>Año lectivo</span><strong>{{ estudiante.anio_lectivo or '—' }}</strong></div><div><span>Asistencias registradas</span><strong>{{ estudiante.asistencias }}</strong></div><div><span>Observaciones académicas</span><strong>{{ estudiante.observaciones }}</strong></div></div>
+			<details class="family-student-details"><summary>Ver rendimiento y seguimiento</summary>
+				<h4>Rendimiento por materia y periodo</h4>
+				{% if detalle.asignaturas %}<div class="table-wrap"><table><thead><tr><th>Materia</th><th>Docente</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th></tr></thead><tbody>{% for materia in detalle.asignaturas %}<tr><td class="table-primary">{{ materia.nombre }}</td><td>{{ materia.docente or 'Sin asignar' }}</td>{% for periodo_num in range(1,5) %}{% set promedio=materia.periodos.get(periodo_num) %}<td>{{ '%.2f'|format(promedio) if promedio is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-copy">Aún no hay asignaturas o notas para mostrar.</p>{% endif %}
+				<h4>Asistencia por materia</h4>
+				{% if detalle.asistencias %}<div class="table-wrap"><table><thead><tr><th>Materia</th><th>Presentes</th><th>Inasistencias</th><th>Retardos</th><th>Excusas</th></tr></thead><tbody>{% for fila in detalle.asistencias %}<tr><td class="table-primary">{{ fila.materia }}</td><td>{{ fila.presentes or 0 }}</td><td>{{ fila.inasistencias or 0 }}</td><td>{{ fila.retardos or 0 }}</td><td>{{ fila.excusas or 0 }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-copy">No hay registros de asistencia.</p>{% endif %}
+				<h4>Tareas pendientes</h4>{% if detalle.tareas %}<ul class="family-followup-list">{% for tarea in detalle.tareas %}<li><strong>{{ tarea.titulo }}</strong><span>{{ tarea.asignatura }} · entrega {{ tarea.fecha_limite.strftime('%d/%m/%Y') if tarea.fecha_limite else 'Sin fecha límite' }}</span></li>{% endfor %}</ul>{% else %}<p class="empty-copy">No hay tareas pendientes.</p>{% endif %}
+				<h4>Temas de estudio y anuncios</h4>{% if detalle.temas %}<ul class="family-followup-list">{% for tema in detalle.temas %}<li><strong>{{ tema.titulo_tema }}</strong><span>{{ tema.asignatura }} · {{ tema.periodo }}{% if tema.descripcion %} — {{ tema.descripcion }}{% endif %}</span></li>{% endfor %}</ul>{% else %}<p class="empty-copy">Todavía no se han publicado temas.</p>{% endif %}
+				<h4>Recomendaciones docentes</h4>{% if detalle.observaciones %}<ul class="family-followup-list">{% for observacion in detalle.observaciones %}<li><strong>{{ observacion.asignatura }} · {{ observacion.periodo }}</strong>{% if observacion.comentario_docente %}<span>{{ observacion.comentario_docente }}</span>{% endif %}{% if observacion.pautas_mejora %}<span><b>Sugerencia:</b> {{ observacion.pautas_mejora }}</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="empty-copy">No hay recomendaciones docentes registradas.</p>{% endif %}
+			</details>
+		</article>{% endfor %}
+		</div>{% else %}<p class="empty-state">No hay estudiantes asociados a tu cuenta. Comunícate con el gestor para vincular sus perfiles.</p>{% endif %}
+	</section>
+</section>
+{% endblock %}

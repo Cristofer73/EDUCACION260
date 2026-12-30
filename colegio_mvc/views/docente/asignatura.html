@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ curso.nombre }} | Espacio docente{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div><p class="eyebrow">Espacio docente · {{ curso.nombre_grado }}{% if curso.grupo %} · Grupo {{ curso.grupo }}{% endif %}</p><h1>{{ curso.nombre }}</h1><p>Asistencia, talleres, actividades y calificaciones desde un mismo lugar.</p></div>
+		<a class="button button--secondary" href="{{ url_for('docente.dashboard') }}">← Mis asignaturas</a>
+	</div>
+
+	{% if periodos %}
+		<nav class="period-tabs" aria-label="Seleccionar periodo académico">
+			{% for item in periodos %}<a class="period-tab {% if periodo and item.id_periodo == periodo.id_periodo %}is-selected{% endif %}" href="{{ url_for('docente.asignatura', id_asignatura=curso.id_asignatura, periodo=item.id_periodo) }}"><span>Periodo {{ item.numero }}</span><strong>{{ item.nombre }}</strong><small>{{ item.porcentaje_anio }}% del año</small></a>{% endfor %}
+		</nav>
+		{% if periodo %}<p class="period-date-range">{{ periodo.fecha_inicio.strftime('%d/%m/%Y') }} — {{ periodo.fecha_fin.strftime('%d/%m/%Y') }}</p>{% endif %}
+
+		<div class="teacher-workspace">
+			<section class="teacher-panel attendance-panel">
+				<div class="section-heading"><div><p class="eyebrow">Control diario</p><h2>Asistencia e inasistencias</h2></div><span class="section-count">{{ estudiantes|length }} estudiantes</span></div>
+				<form method="get" class="date-filter"><input type="hidden" name="periodo" value="{{ periodo.id_periodo }}"><label for="fecha-filtro">Fecha de clase</label><input id="fecha-filtro" type="date" name="fecha" value="{{ fecha_seleccionada }}"><button class="button button--secondary" type="submit">Consultar</button></form>
+				{% if estudiantes %}<form method="post" action="{{ url_for('docente.asignatura', id_asignatura=curso.id_asignatura) }}" class="attendance-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="asistencia"><input type="hidden" name="id_periodo" value="{{ periodo.id_periodo }}"><input type="hidden" name="fecha" value="{{ fecha_seleccionada }}">
+					<div class="attendance-roster">{% for alumno in estudiantes %}<div class="attendance-student"><div class="attendance-person"><span class="student-number">{{ loop.index }}</span><div><strong>{{ alumno.apellidos }}, {{ alumno.nombres }}</strong><small>Documento · {{ alumno.documento }}</small>{% if alumno.acudiente_nombre %}<small>Acudiente: {{ alumno.acudiente_nombre }}{% if alumno.acudiente_telefono %} · <a href="tel:{{ alumno.acudiente_telefono }}">{{ alumno.acudiente_telefono }}</a>{% endif %}{% if alumno.acudiente_correo %} · <a href="mailto:{{ alumno.acudiente_correo }}">{{ alumno.acudiente_correo }}</a>{% endif %}</small>{% else %}<small>Acudiente sin vincular</small>{% endif %}</div></div><div class="attendance-options" role="group" aria-label="Asistencia de {{ alumno.nombres }} {{ alumno.apellidos }}">{% for opcion, texto in [('Presente','Presente'),('Inasistencia','Ausente'),('Excusa','Excusa')] %}<label class="attendance-choice attendance-choice--{{ loop.index }}"><input type="radio" name="asistencia_{{ alumno.id_estudiante }}" value="{{ opcion }}" {% if asistencias.get(alumno.id_estudiante) == opcion %}checked{% endif %}><span>{{ texto }}</span></label>{% endfor %}</div></div>{% endfor %}</div>
+					<button class="button button--primary" type="submit">Guardar asistencia del día</button>
+				</form>{% else %}<p class="empty-state">No hay estudiantes activos matriculados en este grado.</p>{% endif %}
+			</section>
+
+			<section class="teacher-panel activity-panel">
+				<div class="section-heading"><div><p class="eyebrow">Evaluación continua</p><h2>Talleres y actividades</h2></div></div>
+				<form method="post" action="{{ url_for('docente.asignatura', id_asignatura=curso.id_asignatura) }}" class="activity-create-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="actividad"><input type="hidden" name="id_periodo" value="{{ periodo.id_periodo }}">
+					<div class="form-field"><label for="tipo">Tipo</label><select name="tipo" id="tipo"><option>Taller</option><option>Actividad</option><option>Evaluación</option></select></div>
+					<div class="form-field"><label for="titulo">Nombre</label><input name="titulo" id="titulo" maxlength="140" placeholder="Ej. Taller de ecuaciones" required></div>
+					<div class="activity-form-row"><div class="form-field"><label for="porcentaje">Peso en el periodo (%)</label><input type="number" id="porcentaje" name="porcentaje" min="0.01" max="100" step="0.01" placeholder="20" required></div><div class="form-field"><label for="fecha_limite">Fecha límite</label><input type="date" id="fecha_limite" name="fecha_limite"></div></div>
+					<div class="form-field"><label for="descripcion">Instrucciones</label><textarea id="descripcion" name="descripcion" rows="3" placeholder="Indicaciones para el grupo"></textarea></div>
+					<label class="remember-option"><input type="checkbox" name="requiere_archivo"><span>Solicitar entrega de archivo</span></label>
+					<button class="button button--primary" type="submit">Publicar actividad</button>
+					<p class="form-hint">Peso ya asignado: {{ actividades|sum(attribute='porcentaje') }}% de 100% en este periodo.</p>
+				</form>
+				<div class="activity-created-list"><h3>Actividades de este periodo <span>{{ actividades|length }}</span></h3>{% if actividades %}{% for actividad in actividades %}<article class="activity-created"><div><strong>{{ actividad.titulo }}</strong><small>{{ actividad.fecha_limite.strftime('%d/%m/%Y') if actividad.fecha_limite else 'Sin fecha límite' }} · {{ actividad.porcentaje }}%</small></div><span class="activity-average">{% if actividad.promedio is not none %}{{ '%.1f'|format(actividad.promedio) }}/5{% else %}Sin notas{% endif %}</span></article>{% endfor %}{% else %}<p class="empty-copy">Aún no se han publicado talleres ni actividades.</p>{% endif %}</div>
+			</section>
+		</div>
+
+		<section class="teacher-panel gradebook-panel">
+			<div class="section-heading"><div><p class="eyebrow">Resumen anual</p><h2>Notas por periodo</h2><p class="section-subtitle">Promedio ponderado de las actividades calificadas en cada periodo del año lectivo.</p></div><span class="grade-scale">Escala 0–5</span></div>
+			{% if estudiantes %}<div class="table-wrap"><table><thead><tr><th>Estudiante · {{ curso.nombre_grado }} {{ curso.grupo }}</th>{% for numero in range(1, 5) %}<th>Periodo {{ numero }}</th>{% endfor %}</tr></thead><tbody>
+			{% for alumno in estudiantes %}<tr><td class="table-primary">{{ alumno.apellidos }}, {{ alumno.nombres }}</td>{% for numero in range(1, 5) %}{% set nota_periodo = promedios_periodo.get(alumno.id_estudiante, {}).get(numero) %}<td>{{ '%.2f'|format(nota_periodo) if nota_periodo is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}
+			</tbody></table></div>{% else %}<p class="empty-state">No hay estudiantes matriculados en este curso.</p>{% endif %}
+		</section>
+
+		<section class="teacher-panel gradebook-panel">
+			<div class="section-heading"><div><p class="eyebrow">Registro académico</p><h2>Calificaciones · {{ periodo.nombre }}</h2><p class="section-subtitle">Ingresa notas de 0,00 a 5,00. Las celdas vacías no modifican calificaciones existentes.</p></div><span class="grade-scale">Escala 0–5</span></div>
+			{% if actividades and estudiantes %}<form method="post" action="{{ url_for('docente.asignatura', id_asignatura=curso.id_asignatura) }}" class="gradebook-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="calificaciones"><input type="hidden" name="id_periodo" value="{{ periodo.id_periodo }}">
+				<div class="date-filter grade-date-filter"><label for="fecha-calificacion">Fecha de calificación</label><input id="fecha-calificacion" name="fecha_calificacion" type="date" min="{{ periodo.fecha_inicio.isoformat() }}" max="{{ periodo.fecha_fin.isoformat() }}" value="{{ fecha_calificacion_inicial }}" required><span>Se guarda en cada nota que registres o actualices.</span></div>
+				<div class="gradebook-grid"><div class="gradebook-row gradebook-header"><div class="grade-student-cell">Estudiante</div>{% for actividad in actividades %}<div class="grade-activity-cell"><strong>{{ actividad.titulo }}</strong><small>{{ actividad.porcentaje }}% · de 5,00</small></div>{% endfor %}<div class="grade-average-cell">Promedio del periodo</div></div>
+				{% for alumno in estudiantes %}<div class="gradebook-row"><div class="grade-student-cell"><strong>{{ alumno.apellidos }}, {{ alumno.nombres }}</strong><small>{{ alumno.documento }}</small></div>{% for actividad in actividades %}<div class="grade-input-cell"><label class="visually-hidden" for="nota-{{ actividad.id_actividad }}-{{ alumno.id_estudiante }}">Nota de {{ alumno.nombres }} en {{ actividad.titulo }}</label><input id="nota-{{ actividad.id_actividad }}-{{ alumno.id_estudiante }}" name="nota_{{ actividad.id_actividad }}_{{ alumno.id_estudiante }}" type="number" min="0" max="5" step="0.01" value="{{ calificaciones.get((actividad.id_actividad, alumno.id_estudiante), '') if calificaciones.get((actividad.id_actividad, alumno.id_estudiante)) is not none else '' }}" placeholder="—">{% set fecha_nota = calificaciones_fechas.get((actividad.id_actividad, alumno.id_estudiante)) %}{% if fecha_nota %}<small class="grade-date">Actualizada {{ fecha_nota.strftime('%d/%m/%Y') }}</small>{% endif %}</div>{% endfor %}<div class="grade-average-cell">{% set total = namespace(peso=0, nota=0) %}{% for actividad in actividades %}{% set n = calificaciones.get((actividad.id_actividad, alumno.id_estudiante)) %}{% if n is not none %}{% set total.peso = total.peso + actividad.porcentaje %}{% set total.nota = total.nota + (n * actividad.porcentaje / 100) %}{% endif %}{% endfor %}{% if total.peso %}<strong>{{ '%.2f'|format(total.nota * 100 / total.peso) }}</strong><small>/ 5,00</small>{% else %}<span class="empty-grade">Pendiente</span>{% endif %}</div></div>{% endfor %}</div>
+				<button class="button button--primary" type="submit">Guardar calificaciones</button>
+			</form>{% elif not actividades %}<p class="empty-state">Publica un taller o actividad para habilitar el libro de calificaciones de este periodo.</p>{% else %}<p class="empty-state">No hay estudiantes matriculados para calificar.</p>{% endif %}
+		</section>
+	{% else %}
+		<div class="period-setup-notice"><span class="notice-icon" aria-hidden="true">!</span><div><h2>Faltan periodos académicos</h2><p>El gestor debe configurar los cuatro periodos y sus fechas desde la administración. Hasta entonces no se pueden registrar asistencias, talleres ni calificaciones.</p><a class="button button--secondary" href="{{ url_for('docente.dashboard') }}">Volver a mis asignaturas</a></div></div>
+	{% endif %}
+</section>
+{% endblock %}

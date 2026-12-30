@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Panel del gestor | Gestión Educativa{% endblock %}
+
+{% block content %}
+<section class="dashboard">
+	<div class="dashboard-heading">
+		<div>
+			<p class="eyebrow">Administración</p>
+			<h1>Panel del gestor</h1>
+			<p>Un resumen general de la comunidad educativa.</p>
+		</div>
+		<div class="dashboard-actions"><a class="button button--secondary" href="{{ url_for('gestor.periodos') }}">Configurar periodos</a><a class="button button--primary" href="{{ url_for('gestor.usuarios') }}">Administrar cuentas <span aria-hidden="true">→</span></a></div>
+	</div>
+
+	<div class="metrics-grid">
+		<article class="metric-card"><span class="metric-icon">◎</span><p>Usuarios activos</p><strong>{{ metricas.usuarios_activos }}</strong></article>
+		<article class="metric-card"><span class="metric-icon">◉</span><p>Estudiantes</p><strong>{{ metricas.estudiantes }}</strong></article>
+		<article class="metric-card"><span class="metric-icon">▤</span><p>Docentes</p><strong>{{ metricas.docentes }}</strong></article>
+		<article class="metric-card"><span class="metric-icon">▧</span><p>Asignaturas</p><strong>{{ metricas.asignaturas }}</strong></article>
+		<article class="metric-card"><span class="metric-icon">✓</span><p>Actividades</p><strong>{{ metricas.actividades }}</strong></article>
+	</div>
+
+	<section class="dashboard-section">
+		<div class="section-heading"><div><p class="eyebrow">Agenda académica</p><h2>Próximos eventos</h2></div></div>
+		{% if eventos %}
+			<div class="table-wrap"><table><thead><tr><th>Evento</th><th>Fecha</th><th>Lugar</th><th>Grado</th></tr></thead><tbody>
+			{% for evento in eventos %}<tr><td class="table-primary">{{ evento.titulo }}</td><td>{{ evento.fecha_evento.strftime('%d/%m/%Y') if evento.fecha_evento else '—' }}</td><td>{{ evento.lugar or '—' }}</td><td>{{ evento.nombre_grado or 'Institucional' }}{% if evento.grupo %} · {{ evento.grupo }}{% endif %}</td></tr>{% endfor %}
+			</tbody></table></div>
+		{% else %}<p class="empty-state">No hay eventos próximos registrados.</p>{% endif %}
+	</section>
+</section>
+{% endblock %}
